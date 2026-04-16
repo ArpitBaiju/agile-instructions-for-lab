@@ -1,0 +1,489 @@
+PROJECT 1: Java CI/CD Pipeline using Jenkins, Docker, Kubernetes
+________________________________________________________________________________
+
+Step 1: Install Required Software
+Install:
+• Java JDK 17+
+• Maven
+• Docker Desktop
+• Jenkins
+• Git
+
+Verify installation:
+java -version
+mvn -version
+docker --version
+kubectl version --client
+git --version
+________________________________________________________________________________
+
+Step 2: Enable Kubernetes in Docker Desktop
+1. Open Docker Desktop
+2. Go to Settings > Kubernetes
+3. Enable Kubernetes
+4. Click Apply & Restart
+
+Verify:
+kubectl get nodes
+Expected:
+docker-desktop   Ready
+________________________________________________________________________________
+
+Step 3: Create Java Maven Project
+
+Folder Structure:
+simple-java-app/
+ ├── src/
+ │   └── main/
+ │       └── java/
+ │           └── com/
+ │               └── example/
+ │                   └── App.java
+ ├── pom.xml
+ ├── Dockerfile
+ └── deployment.yaml
+________________________________________________________________________________
+
+App.java:
+package com.example;
+
+public class App {
+    public static void main(String[] args) throws Exception {
+        System.out.println("Java CI/CD Application Started...");
+        while(true){
+            Thread.sleep(5000);
+            System.out.println("Hello from Java CI/CD Pipeline!");
+        }
+    }
+}
+________________________________________________________________________________
+
+Step 4: Create pom.xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.example</groupId>
+    <artifactId>simple-java-app</artifactId>
+    <version>1.0</version>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.example.App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+________________________________________________________________________________
+
+Step 5: Build the Project Locally
+mvn clean package
+
+Generated JAR:
+target/simple-java-app-1.0.jar
+________________________________________________________________________________
+
+Step 6: Create Dockerfile
+FROM eclipse-temurin:17-jdk
+WORKDIR /app
+COPY target/simple-java-app-1.0.jar app.jar
+CMD ["java","-jar","app.jar"]
+________________________________________________________________________________
+
+Step 7: Build Docker Image
+docker build -t yourdockerhub/simple-java-app:latest .
+________________________________________________________________________________
+
+Step 8: Push to DockerHub
+Login:
+docker login
+Push:
+docker push yourdockerhub/simple-java-app:latest
+________________________________________________________________________________
+
+Step 9: Create Kubernetes Deployment File (deployment.yaml)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: java-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: java-app
+  template:
+    metadata:
+      labels:
+        app: java-app
+    spec:
+      containers:
+      - name: java-app
+        image: yourdockerhub/simple-java-app:latest
+        imagePullPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: java-service
+spec:
+  type: NodePort
+  selector:
+    app: java-app
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30008
+________________________________________________________________________________
+
+Step 10: Deploy to Kubernetes
+kubectl apply -f deployment.yaml
+________________________________________________________________________________
+
+Step 11: Verify Deployment
+Check pods:
+kubectl get pods
+Check service:
+kubectl get svc
+Check logs:
+kubectl logs -f <pod-name>
+________________________________________________________________________________
+
+Step 12: Push Code to GitHub
+git init
+git add .
+git commit -m "Initial Java CI/CD commit"
+git branch -M main
+git remote add origin <your-repo-url>
+git push -u origin main
+________________________________________________________________________________
+
+Step 13: Jenkins Pipeline Setup
+Install plugins:
+• Docker
+• Docker Pipeline
+• Kubernetes CLI
+________________________________________________________________________________
+
+Step 14: Jenkinsfile
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = "yourdockerhub/simple-java-app"
+    }
+
+    stages {
+        stage('Clone') {
+            steps {
+                git '<repo-url>'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                bat 'mvn clean package'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker build -t %IMAGE_NAME%:latest .'
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                bat 'docker push %IMAGE_NAME%:latest'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                bat 'kubectl apply -f deployment.yaml'
+            }
+        }
+    }
+}
+
+________________________________________________________________________________
+________________________________________________________________________________
+
+PROJECT 2: Spring Boot CI/CD Pipeline End-to-End Automation
+________________________________________________________________________________
+
+Step 1: Generate Spring Boot Project
+Use Spring Initializr with:
+• Spring Web
+• Maven
+• Java 21
+________________________________________________________________________________
+
+Step 2: Create HelloController
+@RestController
+public class HelloController {
+
+    @GetMapping("/")
+    public String home() {
+        return "Spring Boot CI/CD Pipeline Running";
+    }
+}
+________________________________________________________________________________
+
+Step 3: Run Locally
+mvn spring-boot:run
+Open:
+http://localhost:9090
+________________________________________________________________________________
+
+Step 4: Package Application
+mvn clean package
+________________________________________________________________________________
+
+Step 5: Dockerfile
+FROM eclipse-temurin:21-jdk
+WORKDIR /app
+COPY target/springboot-app-0.0.1-SNAPSHOT.jar app.jar
+ENTRYPOINT ["java","-jar","app.jar"]
+________________________________________________________________________________
+
+Step 6: Build Docker Image
+docker build -t springboot-app:latest .
+________________________________________________________________________________
+
+Step 7: Kubernetes Deployment (deployment.yaml)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springboot-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: springboot-app
+  template:
+    metadata:
+      labels:
+        app: springboot-app
+    spec:
+      containers:
+      - name: springboot-app
+        image: springboot-app:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: springboot-service
+spec:
+  type: NodePort
+  selector:
+    app: springboot-app
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
+________________________________________________________________________________
+
+Step 8: Deploy to Kubernetes
+kubectl apply -f deployment.yaml
+________________________________________________________________________________
+
+Step 9: Verify Deployment
+kubectl get pods
+kubectl get svc
+Open:
+http://localhost:30080
+________________________________________________________________________________
+
+Step 10: Portable kubeconfig for Jenkins
+Flatten config:
+kubectl config view --flatten > kubeconfig.yaml
+Use this in Jenkins credentials.
+________________________________________________________________________________
+
+Step 11: Push to GitHub
+git init
+git add .
+git commit -m "Spring Boot CI/CD Setup"
+git push -u origin main
+________________________________________________________________________________
+
+Step 12: Jenkins Pipeline
+pipeline {
+    agent any
+
+    stages {
+        stage('Clone') {
+            steps {
+                git '<repo-url>'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                bat 'mvn clean package'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker build -t springboot-app:latest .'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                bat 'kubectl apply -f deployment.yaml'
+            }
+        }
+    }
+
+    triggers {
+        pollSCM('* * * * *')
+    }
+}
+________________________________________________________________________________
+
+Final Verification Commands For Viva / Report:
+• kubectl get pods
+• kubectl get svc
+• kubectl describe pod <pod-name>
+• kubectl logs <pod-name>
+• docker images
+• docker ps
+• jenkins
+________________________________________________________________________________
+
+Practical Difference Between Both Projects:
+
+Feature         Project 1               Project 2
+---------------------------------------------------------
+App Type        Plain Java              Spring Boot REST App
+Docker Registry DockerHub Push          Local Image
+Pull Policy     Always                  Never
+Port            30008                   30080
+Trigger         Manual Build            SCM Polling
+________________________________________________________________________________
+
+Maven Help:
+To generate the project structure automatically:
+mvn archetype:generate -DgroupId=com.example -DartifactId=simple-java-app -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
+
+________________________________________________________________________________
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+________________________________________________________________________________
+
+APPENDIX: SPRING BOOT DETAILED GENERATION
+________________________________________________________________________________
+
+Step 1: Use Spring Initializr
+Generate the project with:
+• Project: Maven
+• Language: Java
+• Spring Boot: Latest stable
+• Group: com.example
+• Artifact: springboot-app
+• Packaging: Jar
+• Java: 21 (or whatever your lab requires)
+
+Add dependencies:
+• Spring Web
+
+Extract the downloaded zip file. Your structure will be:
+springboot-app/
+ ├── src/
+ │   └── main/
+ │       ├── java/com/example/...
+ │       └── resources/
+ ├── pom.xml
+ ├── mvnw
+ └── mvnw.cmd
+
+________________________________________________________________________________
+
+Step 2: Add Your Controller
+Create: src/main/java/com/example/springbootapp/HelloController.java
+
+@RestController
+public class HelloController {
+
+    @GetMapping("/")
+    public String home() {
+        return "Spring Boot CI/CD Pipeline Running";
+    }
+}
+________________________________________________________________________________
+
+Step 3: Run It
+Using Maven locally:
+mvn spring-boot:run
+
+Using the Maven Wrapper (Recommended):
+Windows: mvnw.cmd spring-boot:run
+Linux/Mac: ./mvnw spring-boot:run
+________________________________________________________________________________
+
+Step 4: Maven Project Structure Generation (Alternative)
+If you don't use Initializr, use this command for a basic structure:
+mvn archetype:generate -DgroupId=com.example -DartifactId=simple-java-app -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
+
+What it does:
+It automatically creates:
+simple-java-app/
+ ├── pom.xml
+ └── src/
+     ├── main/java/com/example/App.java
+     └── test/java/com/example/AppTest.java
+
+To build:
+cd simple-java-app
+mvn clean package
+
+________________________________________________________________________________
+
+Step 5: One Important Version Fix
+The generated pom.xml usually sets version to:
+<version>1.0-SNAPSHOT</version>
+
+So your Dockerfile COPY command should match that:
+COPY target/simple-java-app-1.0-SNAPSHOT.jar app.jar
+
+OR change the version in pom.xml to 1.0 if you want cleaner naming in your target folder.
